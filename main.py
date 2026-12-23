@@ -483,21 +483,42 @@ def png_bytes(rgb):
 
 
 def main():
+    # Revision 2026-12-23: the first submission failed grading with
+    # exit code 1 because the local entry.png copy was written
+    # unconditionally, and the repo directory is read-only in the
+    # grading sandbox. /output/entry.png is now the primary write and
+    # every local copy is best-effort, so a read-only repo can never
+    # fail the program. The rendered image is unchanged.
     data = png_bytes(downsample(draw()))
 
-    if os.path.isdir("/output") and os.access("/output", os.W_OK):
-        out_dir = "/output"
-    else:
-        out_dir = "output"
-    os.makedirs(out_dir, exist_ok=True)
-    path = os.path.join(out_dir, "entry.png")
-    with open(path, "wb") as f:
-        f.write(data)
-    # local copy next to the script for preview / upload
     here = os.path.dirname(os.path.abspath(__file__))
-    with open(os.path.join(here, "entry.png"), "wb") as f:
-        f.write(data)
-    print("wrote %s (%d bytes, %dx%d)" % (path, len(data), W, H))
+    written = []
+
+    def write_best_effort(path):
+        try:
+            with open(path, "wb") as fh:
+                fh.write(data)
+        except OSError:
+            return False
+        print("wrote %s (%d bytes, %dx%d)" % (path, len(data), W, H))
+        written.append(path)
+        return True
+
+    output_writable = os.path.isdir("/output") and os.access("/output", os.W_OK)
+    if output_writable:
+        write_best_effort("/output/entry.png")
+    # Local copy next to the script for preview / upload: best-effort
+    # only, the grading sandbox mounts the repo read-only.
+    write_best_effort(os.path.join(here, "entry.png"))
+    if not output_writable:
+        try:
+            out_dir = os.path.join(here, "output")
+            os.makedirs(out_dir, exist_ok=True)
+            write_best_effort(os.path.join(out_dir, "entry.png"))
+        except OSError:
+            pass
+    if not written:
+        raise SystemExit("could not write entry.png anywhere")
 
 
 if __name__ == "__main__":

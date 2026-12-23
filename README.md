@@ -24,4 +24,6 @@ python3 main.py
 ```
 
 Writes `/output/entry.png` when `/output` is writable, otherwise
-`output/entry.png`, plus a local `entry.png` next to the script.
+`output/entry.png`. A local `entry.png` next to the script is also
+written best-effort, so a read-only repo directory never fails the run
+(revision 2026-12-23; the rendered image is unchanged).
